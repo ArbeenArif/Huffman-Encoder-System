@@ -1,0 +1,587 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Huffman Encoding System</title>
+<link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@300;400;500;700&family=Syne:wght@400;600;700;800&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --bg: #0a0a0f;
+    --surface: #111118;
+    --surface2: #1a1a24;
+    --border: #2a2a3a;
+    --accent: #00e5ff;
+    --accent2: #ff6b35;
+    --accent3: #a855f7;
+    --text: #e8e8f0;
+    --muted: #6b6b80;
+    --success: #22c55e;
+    --node-leaf: #00e5ff;
+    --node-internal: #a855f7;
+    --bit0: #00e5ff;
+    --bit1: #ff6b35;
+  }
+
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+
+  body {
+    font-family: 'Syne', sans-serif;
+    background: var(--bg);
+    color: var(--text);
+    min-height: 100vh;
+    overflow-x: hidden;
+  }
+
+  /* Animated background grid */
+  body::before {
+    content: '';
+    position: fixed;
+    inset: 0;
+    background-image:
+      linear-gradient(rgba(0,229,255,0.03) 1px, transparent 1px),
+      linear-gradient(90deg, rgba(0,229,255,0.03) 1px, transparent 1px);
+    background-size: 40px 40px;
+    pointer-events: none;
+    z-index: 0;
+  }
+
+  .page { position: relative; z-index: 1; max-width: 1100px; margin: 0 auto; padding: 2rem 1.5rem 4rem; }
+
+  /* Header */
+  header { text-align: center; margin-bottom: 3rem; animation: fadeDown 0.6s ease; }
+  .badge {
+    display: inline-block;
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 11px;
+    color: var(--accent);
+    border: 1px solid var(--accent);
+    border-radius: 100px;
+    padding: 4px 14px;
+    margin-bottom: 1.2rem;
+    letter-spacing: 0.1em;
+    opacity: 0.8;
+  }
+  h1 { font-size: clamp(2rem, 5vw, 3.2rem); font-weight: 800; line-height: 1.1; }
+  h1 span { color: var(--accent); }
+  .subtitle { color: var(--muted); font-size: 14px; margin-top: 0.6rem; font-family: 'JetBrains Mono', monospace; }
+
+  /* Cards */
+  .card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 16px;
+    padding: 1.5rem;
+    margin-bottom: 1.25rem;
+    animation: fadeUp 0.5s ease both;
+  }
+  .card-label {
+    font-size: 11px;
+    font-family: 'JetBrains Mono', monospace;
+    color: var(--accent);
+    letter-spacing: 0.12em;
+    text-transform: uppercase;
+    margin-bottom: 1rem;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+  .card-label::before { content: '//'; color: var(--muted); }
+
+  /* Input area */
+  .input-wrap { position: relative; }
+  textarea {
+    width: 100%;
+    height: 80px;
+    background: var(--surface2);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    color: var(--text);
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 16px;
+    padding: 14px 16px;
+    resize: none;
+    outline: none;
+    transition: border-color 0.2s;
+  }
+  textarea:focus { border-color: var(--accent); }
+  textarea::placeholder { color: var(--muted); }
+
+  .btn-row { display: flex; gap: 10px; margin-top: 12px; flex-wrap: wrap; }
+  .btn {
+    padding: 10px 20px;
+    border-radius: 8px;
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 13px;
+    cursor: pointer;
+    border: 1px solid var(--border);
+    background: transparent;
+    color: var(--text);
+    transition: all 0.15s;
+  }
+  .btn:hover { border-color: var(--accent); color: var(--accent); transform: translateY(-1px); }
+  .btn-primary {
+    background: var(--accent);
+    color: #000;
+    border-color: var(--accent);
+    font-weight: 700;
+    letter-spacing: 0.05em;
+  }
+  .btn-primary:hover { background: #33eaff; color: #000; border-color: #33eaff; }
+
+  /* Frequency grid */
+  .freq-grid { display: flex; flex-wrap: wrap; gap: 8px; }
+  .freq-chip {
+    background: var(--surface2);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 10px 14px;
+    text-align: center;
+    min-width: 64px;
+    transition: all 0.2s;
+    animation: popIn 0.3s ease both;
+  }
+  .freq-chip:hover { border-color: var(--accent); transform: translateY(-2px); }
+  .freq-char {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 20px;
+    font-weight: 700;
+    color: var(--accent);
+  }
+  .freq-count { font-size: 11px; color: var(--muted); margin-top: 2px; }
+  .freq-bar-wrap { height: 3px; background: var(--border); border-radius: 2px; margin-top: 6px; }
+  .freq-bar { height: 3px; background: var(--accent); border-radius: 2px; transition: width 0.6s ease; }
+
+  /* Tabs */
+  .tabs { display: flex; gap: 4px; border-bottom: 1px solid var(--border); margin-bottom: 1.5rem; overflow-x: auto; }
+  .tab {
+    padding: 10px 18px;
+    font-size: 13px;
+    font-family: 'JetBrains Mono', monospace;
+    cursor: pointer;
+    color: var(--muted);
+    border-bottom: 2px solid transparent;
+    white-space: nowrap;
+    transition: all 0.2s;
+    background: none;
+    border-top: none;
+    border-left: none;
+    border-right: none;
+  }
+  .tab:hover { color: var(--text); }
+  .tab.active { color: var(--accent); border-bottom-color: var(--accent); }
+
+  /* Tree SVG */
+  #tree-container { overflow-x: auto; }
+  #tree-container svg { display: block; min-width: 100%; }
+
+  /* Steps */
+  .step-list { display: flex; flex-direction: column; gap: 8px; }
+  .step {
+    display: flex;
+    gap: 14px;
+    align-items: flex-start;
+    background: var(--surface2);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 12px 16px;
+    animation: fadeUp 0.3s ease both;
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 13px;
+  }
+  .step-num {
+    min-width: 24px;
+    height: 24px;
+    border-radius: 50%;
+    background: var(--accent3);
+    color: #fff;
+    font-size: 11px;
+    font-weight: 700;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+  }
+  .step-text { color: var(--text); line-height: 1.5; }
+  .step-text b { color: var(--accent); }
+
+  /* Code table */
+  table { width: 100%; border-collapse: collapse; font-family: 'JetBrains Mono', monospace; font-size: 14px; }
+  th { color: var(--muted); font-size: 11px; letter-spacing: 0.1em; text-transform: uppercase; padding: 0 12px 12px; text-align: left; border-bottom: 1px solid var(--border); }
+  td { padding: 12px; border-bottom: 1px solid var(--border); vertical-align: middle; }
+  tr:last-child td { border-bottom: none; }
+  tr:hover td { background: var(--surface2); }
+  .char-cell { font-size: 20px; font-weight: 700; color: var(--accent); }
+  .code-cell span.b0 { color: var(--bit0); }
+  .code-cell span.b1 { color: var(--bit1); }
+  .bar-cell { width: 100px; }
+  .mini-bar { height: 4px; background: var(--border); border-radius: 2px; }
+  .mini-fill { height: 4px; background: linear-gradient(90deg, var(--accent), var(--accent3)); border-radius: 2px; }
+
+  /* Stats */
+  .stats-grid { display: grid; grid-template-columns: repeat(3,1fr); gap: 12px; margin-bottom: 1.5rem; }
+  .stat {
+    background: var(--surface2);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    padding: 16px;
+    text-align: center;
+  }
+  .stat-val { font-size: 28px; font-weight: 800; color: var(--accent); }
+  .stat-label { font-size: 11px; color: var(--muted); font-family: 'JetBrains Mono', monospace; margin-top: 4px; }
+
+  /* Encoded bits */
+  .encoded-output {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 14px;
+    line-height: 2;
+    word-break: break-all;
+    background: var(--surface2);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 16px;
+    letter-spacing: 0.05em;
+  }
+  .b0 { color: var(--bit0); }
+  .b1 { color: var(--bit1); }
+
+  /* Decode */
+  #decode-result {
+    margin-top: 12px;
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 18px;
+    font-weight: 700;
+    color: var(--success);
+    background: var(--surface2);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 14px 16px;
+    min-height: 52px;
+    letter-spacing: 0.05em;
+  }
+
+  /* Animations */
+  @keyframes fadeDown { from { opacity:0; transform:translateY(-20px); } to { opacity:1; transform:none; } }
+  @keyframes fadeUp   { from { opacity:0; transform:translateY(16px);  } to { opacity:1; transform:none; } }
+  @keyframes popIn    { from { opacity:0; transform:scale(0.85); }       to { opacity:1; transform:scale(1); } }
+
+  /* Hidden */
+  .hidden { display: none !important; }
+
+  /* Empty state */
+  .empty { color: var(--muted); font-family: 'JetBrains Mono', monospace; font-size: 13px; text-align: center; padding: 2rem; }
+
+  /* Copy btn */
+  .copy-btn {
+    font-size: 11px; padding: 5px 12px; float: right;
+    background: var(--surface2); border: 1px solid var(--border);
+    border-radius: 6px; cursor: pointer; color: var(--muted);
+    font-family: 'JetBrains Mono', monospace; transition: all 0.2s;
+  }
+  .copy-btn:hover { color: var(--accent); border-color: var(--accent); }
+
+  .legend { display: flex; gap: 16px; margin-bottom: 12px; font-family: 'JetBrains Mono', monospace; font-size: 12px; color: var(--muted); }
+  .legend span { display: flex; align-items: center; gap: 5px; }
+  .dot { width: 10px; height: 10px; border-radius: 50%; }
+</style>
+</head>
+<body>
+<div class="page">
+
+  <header>
+    <div class="badge">DAA Mini Project · 4th Sem · CSE</div>
+    <h1>Huffman <span>Encoding</span> System</h1>
+    <p class="subtitle">Sapthagiri NPS University · Design and Analysis of Algorithms</p>
+  </header>
+
+  <!-- Input -->
+  <div class="card" style="animation-delay:0.1s">
+    <div class="card-label">Input Text</div>
+    <div class="input-wrap">
+      <textarea id="inputText" placeholder="Type any text here and click Encode...">hello huffman</textarea>
+    </div>
+    <div class="btn-row">
+      <button class="btn btn-primary" onclick="encode()">⚡ Encode</button>
+      <button class="btn" onclick="setEx('hello huffman')">hello huffman</button>
+      <button class="btn" onclick="setEx('abracadabra')">abracadabra</button>
+      <button class="btn" onclick="setEx('sapthagiri university')">sapthagiri</button>
+      <button class="btn" onclick="setEx('the quick brown fox')">pangram</button>
+    </div>
+  </div>
+
+  <!-- Frequency -->
+  <div class="card" id="freqCard" style="animation-delay:0.2s">
+    <div class="card-label">Character Frequencies</div>
+    <div id="freqGrid" class="freq-grid"><div class="empty">Enter text above and click Encode</div></div>
+  </div>
+
+  <!-- Main output card -->
+  <div class="card" id="outputCard" style="animation-delay:0.3s">
+    <div class="tabs">
+      <button class="tab active" onclick="switchTab('steps')">Algorithm Steps</button>
+      <button class="tab" onclick="switchTab('tree')">Huffman Tree</button>
+      <button class="tab" onclick="switchTab('codes')">Code Table</button>
+      <button class="tab" onclick="switchTab('output')">Encoded Output</button>
+      <button class="tab" onclick="switchTab('decode')">Decode</button>
+    </div>
+
+    <!-- Steps tab -->
+    <div id="tab-steps">
+      <div id="stepList" class="step-list"><div class="empty">Run encoder to see steps</div></div>
+    </div>
+
+    <!-- Tree tab -->
+    <div id="tab-tree" class="hidden">
+      <div class="legend">
+        <span><div class="dot" style="background:var(--node-leaf)"></div> Leaf (character)</span>
+        <span><div class="dot" style="background:var(--node-internal)"></div> Internal node</span>
+        <span style="color:var(--bit0)">━ 0 = left</span>
+        <span style="color:var(--bit1)">━ 1 = right</span>
+      </div>
+      <div id="tree-container"></div>
+    </div>
+
+    <!-- Codes tab -->
+    <div id="tab-codes" class="hidden">
+      <table>
+        <thead><tr><th>Char</th><th>Freq</th><th>Huffman Code</th><th>Bits</th><th>Usage</th></tr></thead>
+        <tbody id="codeTableBody"></tbody>
+      </table>
+    </div>
+
+    <!-- Output tab -->
+    <div id="tab-output" class="hidden">
+      <div class="stats-grid" id="statsGrid"></div>
+      <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:8px">
+        <span style="font-size:12px;color:var(--muted);font-family:'JetBrains Mono',monospace">encoded bit string</span>
+        <button class="copy-btn" onclick="copyBits()">copy</button>
+      </div>
+      <div class="encoded-output" id="encodedOutput"></div>
+    </div>
+
+    <!-- Decode tab -->
+    <div id="tab-decode" class="hidden">
+      <div class="card-label" style="margin-bottom:8px">Paste bit string to decode</div>
+      <textarea id="decodeInput" placeholder="Paste 0s and 1s here..." style="height:60px;font-size:14px"></textarea>
+      <div class="btn-row">
+        <button class="btn btn-primary" onclick="decode()">Decode</button>
+        <button class="btn" onclick="pasteCurrent()">Paste current output</button>
+      </div>
+      <div id="decode-result"></div>
+    </div>
+  </div>
+
+</div>
+
+<script>
+let huffCodes = {}, huffRoot = null, encodedBits = '', stepLog = [];
+
+function setEx(t) { document.getElementById('inputText').value = t; encode(); }
+
+function encode() {
+  const text = document.getElementById('inputText').value.trim();
+  if (!text) return;
+
+  // Frequency count
+  const freq = {};
+  for (const c of text) freq[c] = (freq[c]||0)+1;
+
+  renderFreq(freq, text.length);
+  buildTree(freq, text);
+}
+
+function renderFreq(freq, total) {
+  const max = Math.max(...Object.values(freq));
+  const sorted = Object.entries(freq).sort((a,b)=>b[1]-a[1]);
+  document.getElementById('freqGrid').innerHTML = sorted.map(([c,f],i) => `
+    <div class="freq-chip" style="animation-delay:${i*0.04}s">
+      <div class="freq-char">${c===' '?'·':c}</div>
+      <div class="freq-count">${f}×</div>
+      <div class="freq-bar-wrap"><div class="freq-bar" style="width:${Math.round(f/max*100)}%"></div></div>
+    </div>`).join('');
+}
+
+function buildTree(freq, text) {
+  stepLog = [];
+  huffCodes = {};
+
+  let nodes = Object.entries(freq).map(([c,f])=>({c,f,l:null,r:null}));
+  nodes.sort((a,b)=>a.f-b.f);
+
+  stepLog.push({type:'init', nodes: nodes.map(n=>`'${n.c}'(${n.f})`).join(', ')});
+
+  let step = 1;
+  while (nodes.length > 1) {
+    const a = nodes.shift(), b = nodes.shift();
+    const p = {c:null, f:a.f+b.f, l:a, r:b};
+    stepLog.push({type:'merge', step, a, b, p});
+    let i=0; while(i<nodes.length && nodes[i].f<p.f) i++;
+    nodes.splice(i,0,p);
+    step++;
+  }
+  huffRoot = nodes[0];
+  stepLog.push({type:'done', root: huffRoot.f});
+
+  traverse(huffRoot,'');
+  encodedBits = text.split('').map(c=>huffCodes[c]).join('');
+
+  renderSteps();
+  renderTree();
+  renderCodes(freq);
+  renderOutput(text);
+}
+
+function traverse(node, code) {
+  if (!node) return;
+  if (node.c !== null) { huffCodes[node.c] = code||'0'; return; }
+  traverse(node.l, code+'0');
+  traverse(node.r, code+'1');
+}
+
+function renderSteps() {
+  const list = document.getElementById('stepList');
+  let html = '';
+  let n = 1;
+  for (const s of stepLog) {
+    if (s.type==='init') {
+      html += `<div class="step" style="animation-delay:${n*0.05}s"><div class="step-num">${n++}</div><div class="step-text">Create leaf nodes: <b>${s.nodes}</b></div></div>`;
+    } else if (s.type==='merge') {
+      const ac = s.a.c?`'${s.a.c}'`:'●', bc = s.b.c?`'${s.b.c}'`:'●';
+      html += `<div class="step" style="animation-delay:${n*0.05}s"><div class="step-num">${n++}</div><div class="step-text">Merge <b>${ac}(${s.a.f})</b> + <b>${bc}(${s.b.f})</b> → internal node(<b>${s.p.f}</b>)</div></div>`;
+    } else {
+      html += `<div class="step" style="animation-delay:${n*0.05}s;border-color:var(--success)"><div class="step-num" style="background:var(--success)">${n++}</div><div class="step-text" style="color:var(--success)">Tree complete! Root frequency = <b>${s.root}</b></div></div>`;
+    }
+  }
+  list.innerHTML = html;
+}
+
+function renderTree() {
+  if (!huffRoot) return;
+  const W = 800, nodeR = 22;
+
+  function depth(n) { return n ? 1+Math.max(depth(n.l),depth(n.r)) : 0; }
+  const D = depth(huffRoot);
+  const H = D * 90 + 80;
+
+  const positions = [];
+  function layout(n, d, lo, hi, idx) {
+    if (!n) return;
+    const x=(lo+hi)/2, y=50+d*90;
+    n._i = positions.length;
+    positions.push({x,y,n});
+    layout(n.l, d+1, lo, (lo+hi)/2);
+    layout(n.r, d+1, (lo+hi)/2, hi);
+  }
+  layout(huffRoot, 0, 30, W-30);
+
+  let lines='', nodes='';
+  for (const {x,y,n} of positions) {
+    if (n.l) {
+      const lp=positions[n.l._i];
+      lines+=`<line x1="${x}" y1="${y}" x2="${lp.x}" y2="${lp.y}" stroke="#00e5ff" stroke-width="1.5" stroke-opacity="0.4"/>`;
+      const mx=(x+lp.x)/2-12,my=(y+lp.y)/2+1;
+      lines+=`<text x="${mx}" y="${my}" fill="#00e5ff" font-size="13" font-family="JetBrains Mono" font-weight="700">0</text>`;
+    }
+    if (n.r) {
+      const rp=positions[n.r._i];
+      lines+=`<line x1="${x}" y1="${y}" x2="${rp.x}" y2="${rp.y}" stroke="#ff6b35" stroke-width="1.5" stroke-opacity="0.4"/>`;
+      const mx=(x+rp.x)/2+4,my=(y+rp.y)/2+1;
+      lines+=`<text x="${mx}" y="${my}" fill="#ff6b35" font-size="13" font-family="JetBrains Mono" font-weight="700">1</text>`;
+    }
+    const isLeaf = n.c!==null;
+    const fill = isLeaf ? '#001e26' : '#1a0d2e';
+    const stroke = isLeaf ? '#00e5ff' : '#a855f7';
+    const sw = isLeaf ? 2 : 1.5;
+    const label = isLeaf ? (n.c===' '?'SP':n.c) : '⬤';
+    const lcolor = isLeaf ? '#00e5ff' : '#c084fc';
+    const lsize = isLeaf ? (n.c===' '?11:16) : 12;
+    nodes+=`<g>
+      <circle cx="${x}" cy="${y}" r="${nodeR}" fill="${fill}" stroke="${stroke}" stroke-width="${sw}"/>
+      <text x="${x}" y="${y}" text-anchor="middle" dominant-baseline="central" fill="${lcolor}" font-size="${lsize}" font-family="JetBrains Mono" font-weight="700">${label}</text>
+      <text x="${x}" y="${y+nodeR+14}" text-anchor="middle" fill="#6b6b80" font-size="11" font-family="JetBrains Mono">${n.f}</text>
+    </g>`;
+    if (isLeaf && huffCodes[n.c]) {
+      const code = huffCodes[n.c];
+      nodes+=`<text x="${x}" y="${y+nodeR+26}" text-anchor="middle" fill="#a855f7" font-size="10" font-family="JetBrains Mono">${code}</text>`;
+    }
+  }
+
+  document.getElementById('tree-container').innerHTML =
+    `<svg width="100%" viewBox="0 0 ${W} ${H+30}" style="background:#0d0d15;border-radius:10px;border:1px solid #2a2a3a">
+      ${lines}${nodes}
+    </svg>`;
+}
+
+function renderCodes(freq) {
+  const maxF = Math.max(...Object.values(freq));
+  const sorted = Object.entries(huffCodes).sort((a,b)=>a[1].length-b[1].length);
+  const tbody = document.getElementById('codeTableBody');
+  tbody.innerHTML = sorted.map(([c,code],i)=>{
+    const bits = code.split('').map(b=>`<span class="b${b}">${b}</span>`).join('');
+    const pct = Math.round(freq[c]/maxF*100);
+    return `<tr style="animation:fadeUp 0.3s ease ${i*0.04}s both">
+      <td class="char-cell">${c===' '?'<span style="color:var(--muted);font-size:12px">SPACE</span>':c}</td>
+      <td style="color:var(--muted)">${freq[c]}</td>
+      <td class="code-cell">${bits}</td>
+      <td style="color:var(--muted)">${code.length}</td>
+      <td class="bar-cell"><div class="mini-bar"><div class="mini-fill" style="width:${pct}%"></div></div></td>
+    </tr>`;
+  }).join('');
+}
+
+function renderOutput(text) {
+  const orig = text.length*8, huff = encodedBits.length;
+  const saved = ((1-huff/orig)*100).toFixed(1);
+  const avg = (huff/text.length).toFixed(2);
+
+  document.getElementById('statsGrid').innerHTML = `
+    <div class="stat"><div class="stat-val">${orig}</div><div class="stat-label">Original bits</div></div>
+    <div class="stat"><div class="stat-val">${huff}</div><div class="stat-label">Huffman bits</div></div>
+    <div class="stat"><div class="stat-val" style="color:var(--success)">${saved}%</div><div class="stat-label">Space saved</div></div>`;
+
+  document.getElementById('encodedOutput').innerHTML =
+    encodedBits.split('').map(b=>`<span class="b${b}">${b}</span>`).join('');
+}
+
+function copyBits() {
+  navigator.clipboard.writeText(encodedBits).then(()=>{
+    const btn = document.querySelector('.copy-btn');
+    btn.textContent = 'copied!';
+    btn.style.color = 'var(--success)';
+    setTimeout(()=>{ btn.textContent='copy'; btn.style.color=''; }, 1500);
+  });
+}
+
+function decode() {
+  const bits = document.getElementById('decodeInput').value.replace(/[^01]/g,'');
+  if (!bits||!huffRoot) return;
+  let node=huffRoot, result='', valid=true;
+  for (const b of bits) {
+    node = b==='0' ? node.l : node.r;
+    if (!node) { valid=false; break; }
+    if (node.c!==null) { result+=node.c; node=huffRoot; }
+  }
+  document.getElementById('decode-result').innerHTML =
+    valid ? result || '(empty)' : '<span style="color:var(--accent2)">Invalid bit string!</span>';
+}
+
+function pasteCurrent() {
+  document.getElementById('decodeInput').value = encodedBits;
+  decode();
+}
+
+let activeTab = 'steps';
+function switchTab(name) {
+  document.querySelectorAll('.tab').forEach((t,i)=>{
+    t.classList.toggle('active', ['steps','tree','codes','output','decode'][i]===name);
+  });
+  ['steps','tree','codes','output','decode'].forEach(t=>{
+    document.getElementById('tab-'+t).classList.toggle('hidden', t!==name);
+  });
+  activeTab = name;
+}
+
+// Auto encode on load
+encode();
+</script>
+</body>
+</html>
